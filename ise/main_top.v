@@ -32,7 +32,7 @@ module main_top (
 	
 	output ISOLATE,
 	input [2:0] SPARE,
-	output [3:0] CONFIGS,
+	inout [3:0] CONFIGS,
 	input OSC,
 	input AS_I
 	
@@ -148,7 +148,7 @@ module main_top (
 					bgack_i_int <= 1'b0;
 					halt_i_int <= 1'b0;
 
-					if( !BG_MB || ( BR_MB && BG_MB && BGACK_MB ) ) begin
+					if( /*!BG_MB || */( BR_MB && BG_MB && BGACK_MB ) ) begin
 						state <= 4'd0; // Back to initial state
 					end
 			  end
@@ -162,7 +162,7 @@ module main_top (
 	assign HALT_I = RESET_MB ? halt_i_int : HALT_MB;
 	assign HALT_MB = ( !RESET_MB || halt_mb_int ? 1'bz : 1'b0 );
 	assign BR_I = (state == 'd4) ? BR_MB : ( state == 'd2 || state == 'd3 ) ? 1'b 1 : 1'b0;
-	assign ISOLATE = (state == 'd4) ? 1'b0 : 1'b1;
+	assign ISOLATE = 1'b0;
 
 	assign BR_MB = br_mb_int ? 1'bz : 1'b0;
 	assign BGACK_I = bgack_i_int ;// ? 1'bz : 1'b0;
@@ -175,8 +175,10 @@ module main_top (
 
 	wire [2:0] acia_dtack;
 	// my clever changing of E to ~E didn't work. More complicated required?
-	FDCP ff_acia_dtack1( .D( ACIA ), .C( E ), .CLR( ASM ), .PRE( 1'b0 ), .Q( acia_dtack[0]) ); // Processor asserts when E goes low after receiving VPA.
-																																	// Accessory waits for E to go high then presents data
+//	FDCP ff_acia_dtack1( .D( ACIA ), .C( E ), .CLR( AS_I ), .PRE( 1'b0 ), .Q( acia_dtack[0]) ); // Processor asserts when E goes low after receiving VPA. Accessory waits for E to go high then presents data
+//	FDCP ff_acia_dtack2( .D( acia_dtack[0] ), .C( E ), .CLR( AS_I), .PRE( 1'b0 ), .Q( acia_dtack[1]) ); // Processor drives E low and negates AS etc, latching on the edge
+//	FDCP ff_acia_dtack3( .D( acia_dtack[1] ), .C( E ), .CLR( AS_I ), .PRE( 1'b0 ), .Q( acia_dtack[2]) ); // not used
+	FDCP ff_acia_dtack1( .D( ACIA ), .C( E ), .CLR( ASM ), .PRE( 1'b0 ), .Q( acia_dtack[0]) ); // Processor asserts when E goes low after receiving VPA. Accessory waits for E to go high then presents data
 	FDCP ff_acia_dtack2( .D( acia_dtack[0] ), .C( E ), .CLR( ASM ), .PRE( 1'b0 ), .Q( acia_dtack[1]) ); // Processor drives E low and negates AS etc, latching on the edge
 	FDCP ff_acia_dtack3( .D( acia_dtack[1] ), .C( E ), .CLR( ASM ), .PRE( 1'b0 ), .Q( acia_dtack[2]) ); // not used
 	
@@ -184,6 +186,9 @@ module main_top (
 	assign VMA_MB = acia_dtack[0] ? 1'b0 : 1'bz;
 	assign DTACK = acia_dtack[1] ? 1'b0 : 1'bz; 
 
-	assign CONFIGS = state;
+	assign CONFIGS[0] = 1'bz;
+	assign CONFIGS[1] = 1'bz;
+	assign CONFIGS[2] = 1'bz;
+	assign CONFIGS[3] = 1'bz;
 
 endmodule
